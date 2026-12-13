@@ -1,0 +1,10 @@
+[project]
+name = "channel-atlas"
+version = "0.1.0"
+description = "A local archive for exploring YouTube videos and transcripts with AI agents."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["yt-dlp[default]>=2026.3.17"]
+
+[project.optional-dependencies]
+speech = ["faster-whisper>=1.2,<2"]

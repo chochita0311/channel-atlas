@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{{title}} · Channel Atlas</title>
+<base target="_blank">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f5;color:#202623;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:960px;margin:auto;padding:48px 34px 90px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:2px solid #242a25}
+header strong{display:flex;align-items:center;gap:9px;font-size:15px}
+mark{background:#ffdf74;color:inherit}
+.logo{display:inline-flex;gap:3px;align-items:flex-end;height:21px}
+.logo i{display:block;background:#14624e;height:20px;width:5px}
+.logo i:nth-child(2){height:15px}.logo i:last-child{transform:rotate(-18deg);margin-left:2px}
+a{color:#10604a;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid #136653;outline-offset:4px}
+header a,nav{font-size:14px;font-weight:550}
+h1{font:600 clamp(30px,5vw,48px)/1.15 Georgia,"Apple SD Gothic Neo",serif;letter-spacing:-.035em;margin:32px 0 14px}
+.facts, .tools, nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.facts{color:#536059;font-size:15px;font-variant-numeric:tabular-nums}
+.facts b{color:#15644e}
+nav{margin-left:auto;gap:14px}
+.tools{margin:28px 0 12px}
+input[type=search]{flex:1;min-width:180px;height:44px;padding:0 14px;border-radius:6px;border:1px solid #bdc6be;background:white;color:inherit;font:inherit}
+label{display:flex;align-items:center;gap:5px;font-size:15px;cursor:pointer}
+input[type=checkbox]{width:17px;height:17px;accent-color:#10604a}
+.hint{color:#58655e;font-size:13px;margin-bottom:14px;display:flex;justify-content:space-between;gap:10px}
+output{white-space:nowrap}
+ol{margin:0;padding:0;list-style:none;border-top:1px solid #768179}
+li{padding:20px 0;display:grid;grid-template-columns:36px minmax(0,1fr) 118px;align-items:start;border-bottom:1px solid #d5dbd3;gap:12px}
+[hidden]{display:none!important}
+.no,.timing,p a{font-variant-numeric:tabular-nums}
+.no{color:#66736b;font-size:14px;padding-top:2px}
+.title{color:#202623;font-size:18px;font-weight:650;letter-spacing:-.025em}
+.title:after{content:" ↗";font-size:13px;color:#60796d}
+.original{color:#58655e;font-size:14px;margin-top:4px;word-break:normal}
+.timing{text-align:right;font-size:15px}
+small{display:block;color:#626c65;font-size:13px;margin-top:4px}
+li:has(details) small{color:#10604a;font-weight:600}
+summary{color:#10604a;cursor:pointer;font-size:15px;font-weight:600;margin:10px 0 0;width:max-content}
+.copy{font-size:13px;margin:12px 0;color:#59655f}
+.copy a{text-decoration:underline;text-underline-offset:2px}
+p{display:grid;grid-template-columns:60px minmax(0,1fr);line-height:1.8;word-break:normal}
+p a{font-size:14px;align-self:start;font-weight:600}
+#empty{text-align:center;color:#52645b;padding:48px 0}
+@media(max-width:640px){
+ main{padding:20px 16px 50px}h1{margin-top:24px}
+ nav{margin:2px 0 0;width:100%}.facts{gap:8px;font-size:14px}
+ li{grid-template-columns:minmax(0,1fr) 82px;gap:10px;padding:16px 0}
+ .no{display:none}.title{font-size:16px}small{font-size:12px}.original{font-size:13px}
+ details[open]{width:calc(100% + 92px)}p{display:block}p a{margin-right:8px}summary{margin-right:92px}
+ .tools{margin-top:22px}.tools input[type=search]{width:100%;flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <strong><span aria-hidden="true" class="logo"><i></i><i></i><i></i></span>Channel Atlas</strong>
+  <a href="{{url}}">YouTube에서 보기 ↗</a>
+</header>
+<h1>{{title}}</h1>
+<div class="facts">
+  <span>영상 {{count}}편</span><span>총 {{duration}}</span><b>본문 {{ready}}편</b>
+  <nav aria-label="영상 주소 목록">{{batches}}</nav>
+</div>
+<div class="tools">
+  <input type="search" aria-label="제목과 본문 검색" placeholder="제목과 저장된 본문 검색" id="search">
+  <label><input type="checkbox" id="ready">본문 있는 영상만</label>
+</div>
+<div class="hint"><span>{{hint}}제목을 누르면 원본 영상이 열립니다.</span><output aria-live="polite">{{count}}편</output></div>
+<ol>{{rows}}</ol>
+<div id="empty" hidden>일치하는 영상이 없습니다.</div>
+</main>
+<script>
+const search = document.querySelector('#search');
+const ready = document.querySelector('#ready');
+const items = Array.from(document.querySelectorAll('li'), row => ({
+  row,
+  text: Array.from(row.querySelectorAll('.title, .original, p span'), el => el.textContent)
+    .join(' ').normalize().toLowerCase(),
+  paragraphs: Array.from(row.querySelectorAll('p span'))
+}));
+function filter() {
+  const term = search.value.trim().normalize().toLowerCase();
+  let count = 0;
+  for (const {row, text, paragraphs} of items) {
+    row.hidden = (ready.checked && !paragraphs.length) || !text.includes(term);
+    if (row.hidden) continue;
+    count++;
+    for (const node of paragraphs) {
+      const words = node.textContent;
+      const pos = term ? words.toLowerCase().indexOf(term) : -1;
+      if (pos < 0) {
+        if (node.firstElementChild) node.textContent = words;
+        continue;
+      }
+      const mark = document.createElement('mark');
+      mark.textContent = words.slice(pos, pos + term.length);
+      node.replaceChildren(words.slice(0, pos), mark, words.slice(pos + term.length));
+    }
+  }
+  document.querySelector('output').textContent = count + '편';
+  document.querySelector('#empty').hidden = count > 0;
+}
+search.addEventListener('input', filter);
+ready.addEventListener('change', filter);
+filter();
+</script>
+</body></html>
